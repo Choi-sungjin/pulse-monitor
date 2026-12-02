@@ -1,0 +1,6 @@
+{
+  "uuid": "pulse-panel-colors@pulse-monitor",
+  "name": "Pulse Monitor Panel Colors",
+  "description": "Color the CPU, GPU and memory text in the Pulse Monitor indicator.",
+  "shell-version": ["46"]
+}
