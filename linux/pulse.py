@@ -4,6 +4,8 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
 import threading
 import time
 
@@ -11,10 +13,34 @@ from metrics import Collector, percent
 
 ROOT = Path(__file__).resolve().parent
 APP_ID = 'io.github.choi_sungjin.PulseMonitor'
+PING_TARGET = '1.1.1.1'
+PING_INTERVAL = 5
+SYSTEM_PLACEHOLDER = 'C --  G --  R --'
+PANEL_WIDTH_HINT = 'C 100  G 100  R 100  P 1000ms'
 
 
 def fmt(value, suffix='', digits=1):
     return '--' if value is None else f'{value:.{digits}f}{suffix}'
+
+
+def measure_ping():
+    try:
+        result = subprocess.run(
+            ['ping', '-4', '-n', '-c', '1', '-W', '1', PING_TARGET],
+            capture_output=True, text=True, timeout=2,
+            env={**os.environ, 'LC_ALL': 'C'},
+        )
+    except subprocess.TimeoutExpired:
+        return None, '응답 없음'
+    except OSError:
+        return None, '측정 실패'
+    if result.returncode == 1:
+        return None, '응답 없음'
+    if result.returncode == 0:
+        match = re.search(r'\btime=(\d+(?:\.\d+)?) ms', result.stdout)
+        if match:
+            return float(match[1]), None
+    return None, '측정 실패'
 
 
 def main():
@@ -26,7 +52,10 @@ def main():
         collector = Collector()
         collector.sample()
         time.sleep(0.3)
-        print(json.dumps(collector.sample(), ensure_ascii=False, indent=2))
+        snapshot = collector.sample()
+        latency, error = measure_ping()
+        snapshot['ping'] = {'target': PING_TARGET, 'latency_ms': latency, 'error': error}
+        print(json.dumps(snapshot, ensure_ascii=False, indent=2))
         return
 
     import gi
@@ -42,6 +71,8 @@ def main():
             self.stop = threading.Event()
             self.last_update = 0
             self.snapshot = None
+            self.panel_system = SYSTEM_PLACEHOLDER
+            self.panel_ping = '--'
 
         def do_activate(self):
             if self.started:
@@ -65,6 +96,9 @@ def main():
             self.summary.set_selectable(True)
             self.summary.set_line_wrap(True)
             layout.pack_start(self.summary, False, False, 0)
+            self.ping_label = Gtk.Label(label=f'인터넷 핑 ({PING_TARGET})  ·  측정 중…', xalign=0)
+            self.ping_label.set_selectable(True)
+            layout.pack_start(self.ping_label, False, False, 0)
             layout.pack_start(Gtk.Separator(), False, False, 0)
             label = Gtk.Label(label='전체 프로세스 · 열 제목 클릭으로 정렬 ↕ · CPU 100% = 코어 1개', xalign=0)
             layout.pack_start(label, False, False, 0)
@@ -88,7 +122,7 @@ def main():
                                                      Indicator.IndicatorCategory.SYSTEM_SERVICES)
             self.indicator.set_status(Indicator.IndicatorStatus.ACTIVE)
             self.indicator.set_title('Pulse Monitor')
-            self.indicator.set_label('C --  G --  R --', 'C 100  G 100  R 100')
+            self.update_panel()
             menu = Gtk.Menu()
             details = Gtk.MenuItem(label='상세 정보 열기')
             details.connect('activate', lambda *_: self.do_activate())
@@ -96,6 +130,9 @@ def main():
             self.menu_status = Gtk.MenuItem(label='수집 중…')
             self.menu_status.set_sensitive(False)
             menu.append(self.menu_status)
+            self.menu_ping = Gtk.MenuItem(label=self.ping_label.get_text())
+            self.menu_ping.set_sensitive(False)
+            menu.append(self.menu_ping)
             menu.append(Gtk.SeparatorMenuItem())
             leave_item = Gtk.MenuItem(label='Pulse 종료')
             leave_item.connect('activate', self.exit_app)
@@ -106,6 +143,7 @@ def main():
             if not options.background:
                 self.window.show_all()
             threading.Thread(target=self.collect, daemon=True).start()
+            threading.Thread(target=self.collect_ping, daemon=True).start()
             GLib.timeout_add_seconds(1, self.check_stale)
 
         def hide_window(self, *_):
@@ -131,6 +169,25 @@ def main():
                 except Exception as error:
                     GLib.idle_add(self.failed, type(error).__name__)
 
+        def collect_ping(self):
+            while not self.stop.is_set():
+                latency, error = measure_ping()
+                GLib.idle_add(self.update_ping, latency, error)
+                if self.stop.wait(PING_INTERVAL):
+                    break
+
+        def update_ping(self, latency, error):
+            if not self.stop.is_set():
+                self.panel_ping = fmt(latency, 'ms')
+                label = f'인터넷 핑 ({PING_TARGET})  ·  {error or fmt(latency, " ms")}'
+                self.ping_label.set_text(label)
+                self.menu_ping.set_label(label)
+                self.update_panel()
+            return False
+
+        def update_panel(self):
+            self.indicator.set_label(f'{self.panel_system}  P {self.panel_ping}', PANEL_WIDTH_HINT)
+
         def failed(self, reason):
             self.last_update = 0
             self.status.set_text('수집 실패 · ' + reason)
@@ -138,7 +195,8 @@ def main():
             return False
 
         def clear_values(self):
-            self.indicator.set_label('C --  G --  R --', 'C 100  G 100  R 100')
+            self.panel_system = SYSTEM_PLACEHOLDER
+            self.update_panel()
             self.menu_status.set_label('수집 실패 또는 갱신 지연')
             self.summary.set_text('수치를 읽을 수 없어 -- 로 표시 중이야.')
             self.store.clear()
@@ -156,8 +214,8 @@ def main():
             self.snapshot = snapshot
             s = snapshot
             gpu = s['gpus'][0] if s['gpus'] else {}
-            self.indicator.set_label(f"C {percent(s['cpu'])}  G {percent(gpu.get('usage'))}  R {percent(s['ram_percent'])}",
-                                     'C 100  G 100  R 100')
+            self.panel_system = f"C {percent(s['cpu'])}  G {percent(gpu.get('usage'))}  R {percent(s['ram_percent'])}"
+            self.update_panel()
             lines = [f"CPU  {s['cpu']:.1f}%  ·  온도 {fmt(s['cpu_temp'], ' °C')}",
                      f"메모리  {s['ram_percent']:.1f}%  ·  {s['ram_used']/2**30:.1f} / {s['ram_total']/2**30:.1f} GiB"]
             for g in s['gpus']:
