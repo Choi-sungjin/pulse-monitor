@@ -35,6 +35,17 @@ launcher = launcher.replace('%', '%%')
 pathlib.Path(sys.argv[2]).write_text('[Desktop Entry]\nType=Application\nName=Pulse Monitor\nComment=CPU, GPU and memory usage\nExec="'+launcher+'"\nIcon='+str(root/'PulseWidget.png')+'\nTerminal=false\nCategories=System;Monitor;\nStartupNotify=false\n')
 PYTHON
 printf 'Installed: %s\n' "$PULSE_DEST"
+# The shell discovers newly installed extensions when a new session starts.
+case "$(LC_ALL=C gnome-shell --version 2>/dev/null || true)" in
+    'GNOME Shell 46.'*)
+        PULSE_UUID=pulse-panel-colors@pulse-monitor
+        PULSE_EXTENSION="$PULSE_DATA/gnome-shell/extensions/$PULSE_UUID"
+        mkdir -p "$PULSE_EXTENSION"
+        cp "$PULSE_SOURCE/gnome/$PULSE_UUID/extension.js" "$PULSE_SOURCE/gnome/$PULSE_UUID/metadata.json" "$PULSE_EXTENSION/"
+        touch "$PULSE_DEST/.enable-panel-colors"
+        printf '상단 바 글자색을 적용하려면 다시 로그인한 뒤 Pulse를 실행하세요.\n'
+        ;;
+esac
 if [ "$PULSE_AUTOSTART" = true ]; then
     PULSE_CONFIG=${XDG_CONFIG_HOME:-"$HOME/.config"}
     mkdir -p "$PULSE_CONFIG/autostart"
