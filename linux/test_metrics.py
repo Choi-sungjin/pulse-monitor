@@ -2,10 +2,18 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from metrics import Collector, gpu_readings, number, parse_gpu, percent, parse_process_gpu, process_gpu_readings
+from metrics import Collector, gpu_readings, number, parse_gpu, percent, parse_process_gpu, process_gpu_readings, vram_panel
 
 
 class MetricsTests(unittest.TestCase):
+    def test_vram_panel_used_over_total(self):
+        self.assertEqual(vram_panel(5864, 8151), '5.7/8.0')
+        self.assertEqual(vram_panel(0, 8192), '0.0/8.0')
+        self.assertEqual(vram_panel(None, 8192), '--')
+        self.assertEqual(vram_panel(1024, None), '--')
+        self.assertEqual(vram_panel(1024, 0), '--')
+        self.assertEqual(vram_panel('N/A', 8192), '--')
+
     def test_percent_boundaries(self):
         for value, expected in [(None, '--'), ('N/A', '--'), (float('nan'), '--'),
                                 (float('inf'), '--'), (-1, '--'), (0, '0'),

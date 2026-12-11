@@ -21,6 +21,14 @@ def percent(value):
     return '--' if value is None else str(round(min(100, value)))
 
 
+def vram_panel(used, total):
+    """Compact VRAM used/total in GiB for the panel indicator."""
+    used, total = number(used), number(total)
+    if used is None or total is None or total <= 0:
+        return '--'
+    return f'{used / 1024:.1f}/{total / 1024:.1f}'
+
+
 def parse_gpu(text):
     rows = []
     for row in csv.reader(text.splitlines()):

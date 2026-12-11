@@ -4,8 +4,8 @@ import Pango from 'gi://Pango';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const COLORS = [[0x82, 0xcf, 0xff], [0x8b, 0xef, 0x9a], [0xff, 0xb7, 0x66]];
-const USAGE = /^(C (?:\d+|--))(  )(G (?:\d+|--))(  )(R (?:\d+|--))(?=  |$)/;
+const COLORS = [[0x82, 0xcf, 0xff], [0x8b, 0xef, 0x9a], [0xc9, 0xa6, 0xff], [0xff, 0xb7, 0x66]];
+const USAGE = /^(C (?:\d+|--))(  )(G (?:\d+|--))(  )(V (?:\d+(?:\.\d+)?\/\d+(?:\.\d+)?|--))(  )(R (?:\d+|--))(?=  |$)/;
 
 export default class PulsePanelColors extends Extension {
     enable() {

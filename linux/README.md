@@ -1,7 +1,7 @@
 # Pulse Monitor for Linux
 
 Ubuntu 24.04용 사용자 계정 설치판. 원래 Windows 소스는 그대로 보관한다.
-상단 바에 C(CPU), G(첫 번째 NVIDIA GPU), R(RAM) 사용률, P(인터넷 핑), S(최근 인터넷 속도)를 표시한다.
+상단 바에 C(CPU), G(첫 번째 NVIDIA GPU 사용률), V(첫 번째 NVIDIA GPU의 VRAM 사용량, 사용/전체 GiB), R(RAM) 사용률, P(인터넷 핑), S(최근 인터넷 속도)를 표시한다.
 숫자는 전체 PC 기준이고, 상세 창의 프로세스 CPU 100%는 코어 하나 기준이다.
 메모리는 전체 용량에서 즉시 사용 가능한 용량을 뺀 값이다.
 
@@ -44,7 +44,7 @@ LibreSpeed 서버로 실제 송수신한 속도를 표시한다. 다운로드와
 ## 상단 바 글자색
 
 Ubuntu GNOME 46에서는 기본 설치 스크립트가 상단 바 색상 확장도 설치한다.
-처음 설치하거나 업데이트한 뒤 다시 로그인하고 Pulse를 실행하면 C·G·R 글자와 숫자가 파랑·초록·주황으로 표시된다.
+처음 설치하거나 업데이트한 뒤 다시 로그인하고 Pulse를 실행하면 C·G·V·R 글자와 숫자가 파랑·초록·보라·주황으로 표시된다.
 상단 바에는 Ubuntu AppIndicators와 사용자 확장이 켜져 있어야 한다.
 이전에 색상 확장을 직접 껐다면 다시 로그인한 뒤 `gnome-extensions enable pulse-panel-colors@pulse-monitor`로 켠다.
 상세 창의 글자색은 Pulse 자체에서 표시한다.

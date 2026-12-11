@@ -12,15 +12,15 @@ import subprocess
 import threading
 import time
 
-from metrics import Collector, percent
+from metrics import Collector, percent, vram_panel
 
 ROOT = Path(__file__).resolve().parent
 APP_ID = 'io.github.choi_sungjin.PulseMonitor'
 PING_TARGET = '1.1.1.1'
 PING_INTERVAL = 5
-PANEL_SYSTEM = 'C {cpu}  G {gpu}  R {ram}'
-SYSTEM_PLACEHOLDER = PANEL_SYSTEM.format(cpu='--', gpu='--', ram='--')
-PANEL_WIDTH_HINT = PANEL_SYSTEM.format(cpu=100, gpu=100, ram=100) + '  P 1000ms  S ↓1000.0 Mbps ↑1000.0 Mbps'
+PANEL_SYSTEM = 'C {cpu}  G {gpu}  V {vram}  R {ram}'
+SYSTEM_PLACEHOLDER = PANEL_SYSTEM.format(cpu='--', gpu='--', vram='--', ram='--')
+PANEL_WIDTH_HINT = PANEL_SYSTEM.format(cpu=100, gpu=100, vram='192.0/192.0', ram=100) + '  P 1000ms  S ↓1000.0 Mbps ↑1000.0 Mbps'
 SPEED_SERVER_ID = '91'
 SPEED_SERVER_LABEL = 'LibreSpeed · 로스앤젤레스'
 SPEED_TIMEOUT = 35
@@ -333,7 +333,9 @@ def main():
             s = snapshot
             gpu = s['gpus'][0] if s['gpus'] else {}
             self.panel_system = PANEL_SYSTEM.format(
-                cpu=percent(s['cpu']), gpu=percent(gpu.get('usage')), ram=percent(s['ram_percent']),
+                cpu=percent(s['cpu']), gpu=percent(gpu.get('usage')),
+                vram=vram_panel(gpu.get('used'), gpu.get('total')),
+                ram=percent(s['ram_percent']),
             )
             self.update_panel()
             foreground = self.summary.get_style_context().get_color(Gtk.StateFlags.NORMAL)
@@ -350,7 +352,10 @@ def main():
             if not s['gpus']:
                 lines.append(f"{colored_usage('GPU  --', gpu_color)} · NVIDIA 센서 없음 또는 읽기 실패")
             self.summary.set_markup('\n'.join(lines))
-            self.menu_status.set_label(f"CPU {s['cpu']:.1f}% · RAM {s['ram_percent']:.1f}%")
+            vram = vram_panel(gpu.get('used'), gpu.get('total'))
+            self.menu_status.set_label(
+                f"CPU {s['cpu']:.1f}% · VRAM {vram} GiB · RAM {s['ram_percent']:.1f}%"
+            )
             self.table.refresh(s['processes'])
             self.status.set_text(time.strftime('%H:%M:%S') + ' 갱신 · 2초 주기 · 닫으면 상단 바에서 실행')
             return False
