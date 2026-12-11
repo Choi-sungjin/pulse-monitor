@@ -36,7 +36,7 @@ sh linux/install.sh --autostart
 "${XDG_DATA_HOME:-$HOME/.local/share}/pulse-monitor/launch.sh"
 ```
 
-- **상단 바 글자색**은 GNOME Shell 46에서 지원한다. 설치 후 다시 로그인하고 Pulse를 실행한다. Ubuntu AppIndicators와 사용자 확장이 켜져 있어야 한다.
+- **상단 바 글자색**은 GNOME Shell 46에서 지원한다. X11에서는 설치·업데이트 한 번에 적용된다. Ubuntu AppIndicators와 사용자 확장이 켜져 있어야 한다.
 - **인터넷 속도 측정**에는 LibreSpeed CLI가 필요하다. 실행 파일을 `PATH` 또는 Pulse 설치 폴더의 `bin/librespeed-cli`에 둔다. [Linux 설치·업데이트·제거 안내](linux/README.md)
 
 ## Windows 11 x64

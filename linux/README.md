@@ -44,9 +44,10 @@ LibreSpeed 서버로 실제 송수신한 속도를 표시한다. 다운로드와
 ## 상단 바 글자색
 
 Ubuntu GNOME 46에서는 기본 설치 스크립트가 상단 바 색상 확장도 설치한다.
-처음 설치하거나 업데이트한 뒤 다시 로그인하고 Pulse를 실행하면 C·G·V·R 글자와 숫자가 파랑·초록·보라·주황으로 표시된다.
+X11 세션에서는 설치하거나 업데이트하면 GNOME Shell을 다시 불러와 C·G·V·R 글자와 숫자가 파랑·초록·보라·주황으로 바로 표시된다.
+Wayland처럼 세션을 그 자리에서 다시 불러올 수 없으면 다시 로그인한 뒤 Pulse를 실행한다.
 상단 바에는 Ubuntu AppIndicators와 사용자 확장이 켜져 있어야 한다.
-이전에 색상 확장을 직접 껐다면 다시 로그인한 뒤 `gnome-extensions enable pulse-panel-colors@pulse-monitor`로 켠다.
+이전에 색상 확장을 직접 껐다면 `gnome-extensions enable pulse-panel-colors@pulse-monitor`로 켠다.
 상세 창의 글자색은 Pulse 자체에서 표시한다.
 
 ## 지원 범위
